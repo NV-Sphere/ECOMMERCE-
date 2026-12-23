@@ -1,5 +1,8 @@
 # theme.py = sirf LOOK (HTML + CSS). Isme Python logic nahi hai.
-ICONS = {"Audio": "🎧", "Wearable": "⌚", "Tech": "⌨️"}
+import base64
+import os
+
+ICONS = {"Audio": "🎧", "Wearable": "⌚", "Tech": "⌨️", "Fashion": "👕", "Lifestyle": "💡"}
 
 def load_css():
     return """
@@ -12,6 +15,7 @@ def load_css():
     .card { background: #16181F; border: 1px solid #262936; border-radius: 14px; margin-bottom: 10px; overflow: hidden; }
     .box { padding: 20px; }
     .green { border-left: 4px solid #10B981; }
+    .prod-img { width: 100%; height: 185px; object-fit: cover; display: block; background: #1A1C24; }
     .icon { height: 185px; font-size: 64px; background: #1A1C24; filter: grayscale(1); opacity: 0.5; display: flex; align-items: center; justify-content: center; }
     .body { padding: 14px; }
     .pill { background: #232738; color: #A5B4FC; font-size: 0.72rem; padding: 3px 10px; border-radius: 999px; }
@@ -28,8 +32,15 @@ def load_css():
     """
 
 def product_card_html(p):
+    if p.image and os.path.exists(p.image):
+        with open(p.image, "rb") as f:
+            img_data = base64.b64encode(f.read()).decode()
+        top = f'<img src="data:image/png;base64,{img_data}" class="prod-img">'
+    else:
+        top = f'<div class="icon">{ICONS.get(p.tag, "⌨️")}</div>'
+
     return f"""
-    <div class="card"><div class="icon">{ICONS.get(p.tag, "⌨️")}</div>
+    <div class="card">{top}
         <div class="body"><span class="pill">{p.tag} • #{p.pid}</span>
             <div class="title">{p.name}</div>
             <div class="about">{p.about}</div>
