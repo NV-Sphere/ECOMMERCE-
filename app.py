@@ -72,6 +72,12 @@ elif st.session_state.page == "add_product":
     _, mid, _ = st.columns([1, 2, 1])
     with mid:
         st.subheader("Add New Product")
+        photo_mode = st.radio("Product Photo", ["Upload Photo", "Take Picture (Camera)"], horizontal=True)
+        if photo_mode == "Upload Photo":
+            photo = st.file_uploader("Upload from File Explorer (JPG, PNG)", type=["jpg", "jpeg", "png"])
+        else:
+            photo = st.camera_input("Click Product Picture")
+
         name = st.text_input("Product Name", placeholder="e.g. Minimal Desk Lamp")
         a, b, c = st.columns(3)
         tag = a.selectbox("Tag / Category", ["Tech", "Audio", "Wearable", "Fashion", "Lifestyle"])
@@ -82,7 +88,9 @@ elif st.session_state.page == "add_product":
             if name.strip() == "":
                 st.error("Product name is required!")
             else:
-                products.append(logic.Product(products[-1].pid + 1, name.strip(), tag, price, stock, about.strip()))
+                new_id = products[-1].pid + 1 if products else 101
+                img_path = logic.save_image(photo, new_id)
+                products.append(logic.Product(new_id, name.strip(), tag, price, stock, about.strip(), img_path))
                 logic.save_products(products)
                 go_to("shop")
         if st.button("← Back", use_container_width=True): go_to("shop")
