@@ -1,9 +1,10 @@
 # store_logic.py = dukaan ka DIMAAG (sirf Python + DSA, koi UI nahi)
 import csv
-import os
 import random
 import re
 from datetime import datetime
+
+ADMIN_PASSWORD = "nex123"                   # admin ka password (apna set karo)
 
 class OutOfStockError(Exception): pass      # Day 30: apna error
 
@@ -15,38 +16,31 @@ class Product:                              # Day 19-23: OOP
         self.price = float(price)
         self.__stock = int(stock)           # private: bahar se seedha change nahi hoga
         self.about = about
-        self.image = image                  # uploaded ya camera photo ka path
+        self.image = image                  # photo ki file ka naam ("" = photo nahi)
 
     def get_stock(self):
         return self.__stock
+
+    def set_stock(self, qty):               # admin stock badal sake (private ko function se badlo)
+        self.__stock = int(qty)
 
     def reduce_stock(self, qty):
         if qty > self.__stock:
             raise OutOfStockError(f"Only {self.__stock} left for {self.name}!")
         self.__stock -= qty
 
-def save_image(photo, pid):                 # Day 18: uploaded/camera photo ko folder mein save karo
-    if photo is None:
-        return ""
-    os.makedirs("images", exist_ok=True)
-    path = f"images/product_{pid}.png"
-    with open(path, "wb") as f:
-        f.write(photo.getbuffer())
-    return path
-
 def save_products(products):                # Day 16-18: file handling
-    with open("products.csv", "w", newline="", encoding="utf-8") as f:
+    with open("products.csv", "w", newline="") as f:
         for p in products:
             csv.writer(f).writerow([p.pid, p.name, p.tag, p.price, p.get_stock(), p.about, p.image])
 
 def load_products():
     products = []
     try:
-        with open("products.csv", "r", encoding="utf-8") as f:
+        with open("products.csv", "r") as f:
             for r in csv.reader(f):
-                if r:
-                    img = r[6] if len(r) > 6 else ""
-                    products.append(Product(r[0], r[1], r[2], r[3], r[4], r[5], img))
+                if len(r) == 6: r.append("")       # purani file mein photo ka column nahi tha
+                products.append(Product(r[0], r[1], r[2], r[3], r[4], r[5], r[6]))
     except FileNotFoundError:
         products.append(Product(101, "Studio Headphones", "Audio", 2499, 5, "Wireless noise-canceling headphones"))
         products.append(Product(102, "Pulse Watch", "Wearable", 3999, 4, "AMOLED fitness tracking smartwatch"))
@@ -54,12 +48,18 @@ def load_products():
         save_products(products)
     return products
 
+def save_image(photo, pid):                 # photo ko file mein likho (wb = bytes likhna)
+    path = f"product_{pid}.png"
+    with open(path, "wb") as f:
+        f.write(photo.getbuffer())
+    return path
+
+def delete_product(products, pid):          # product hatao + CSV update
+    products.remove(binary_search(products, pid))
+    save_products(products)
+
 def linear_search(products, word):          # Day 25: har product check karo
-    found = []
-    for p in products:
-        if word.lower() in p.name.lower() or word.lower() in p.tag.lower():
-            found.append(p)
-    return found
+    return [p for p in products if word.lower() in p.name.lower() or word.lower() in p.tag.lower()]   # Day 10: comprehension
 
 def binary_search(products, target_id):     # list pid se sorted honi chahiye
     low, high = 0, len(products) - 1
@@ -138,7 +138,7 @@ def place_order(name, email, phone, payment, cart, products):
              "name": name, "email": email, "phone": phone, "payment": payment,
              "items": ", ".join(names), "total": cart.total_price()}
     save_products(products)
-    with open("orders.csv", "a", newline="", encoding="utf-8") as f:
+    with open("orders.csv", "a", newline="") as f:
         csv.writer(f).writerow(list(order.values()))
     cart.clear()
     return order
@@ -146,11 +146,11 @@ def place_order(name, email, phone, payment, cart, products):
 def load_orders():
     orders = []
     try:
-        with open("orders.csv", "r", encoding="utf-8") as f:
+        with open("orders.csv", "r") as f:
             for r in csv.reader(f):
-                if r:
-                    orders.append({"order_id": r[0], "date": r[1], "name": r[2], "email": r[3],
-                                   "phone": r[4], "payment": r[5], "items": r[6], "total": r[7]})
+                if len(r) == 7: r.insert(5, "Cash on Delivery")   # purani file mein payment ka column nahi tha
+                orders.append({"order_id": r[0], "date": r[1], "name": r[2], "email": r[3],
+                               "phone": r[4], "payment": r[5], "items": r[6], "total": r[7]})
     except FileNotFoundError:
         pass
     return orders[::-1]                     # naya order sabse upar
