@@ -52,4 +52,4 @@ if page == "shop":
         with row[i % 4]:
             p = cards[i]
             if p == "ADD":
-                st.markdown(theme.add_card
+                st.markdown(theme.add_card)
