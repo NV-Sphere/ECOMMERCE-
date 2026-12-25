@@ -1,3 +1,4 @@
+# theme.py = sirf LOOK (HTML + CSS). Isme Python logic nahi hai.
 ICONS = {"Audio": "🎧", "Wearable": "⌚", "Tech": "⌨️", "Fashion": "👕", "Lifestyle": "💡"}
 
 def load_css():
@@ -21,7 +22,7 @@ def load_css():
     div.stButton > button[kind="primary"] { background: #FFFFFF; color: #0D0E12; border: none; }
     </style>"""
 
-def product_card_html(p):
+def product_card_html(p):                   # photo ho toh st.image upar dikhti hai, nahi toh icon
     top = f'<div class="icon">{ICONS.get(p.tag, "📦")}</div>'
     style = "card"
     if p.image != "":
