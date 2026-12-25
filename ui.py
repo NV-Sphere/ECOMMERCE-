@@ -1,3 +1,4 @@
+# ui.py = chhote helper + admin ke 3 page (taaki app.py chhota rahe). Yeh bhi apna module hai (Day 24).
 import streamlit as st
 import store_logic as logic
 
@@ -17,13 +18,13 @@ def add_to_cart(product):
     except logic.OutOfStockError as e:
         st.error(str(e))
 
-def pick_photo():
+def pick_photo():                           # Upload ya Camera (2 pages mein kaam aata hai)
     mode = st.radio("Product Photo", ["Upload Photo", "Take Picture (Camera)"], horizontal=True)
     if mode == "Upload Photo":
         return st.file_uploader("Upload JPG or PNG", type=["jpg", "jpeg", "png"])
     return st.camera_input("Click Picture")
 
-def show_order(o):
+def show_order(o):                          # invoice + orders page dono yahi use karte hain (sirf Python)
     with st.container(border=True):
         st.subheader(f"{o['order_id']}  •  ₹{int(float(o['total'])):,}")
         st.caption(f"{o['date']}  •  {o['payment']}")
@@ -43,9 +44,9 @@ def login_page():
 
 TAGS = ["Tech", "Audio", "Wearable", "Fashion", "Lifestyle"]
 
-def product_form_page():
+def product_form_page():                    # ek hi page: naya product ADD bhi, purana EDIT bhi
     products = st.session_state.products
-    old = logic.binary_search(products, st.session_state.edit_pid)
+    old = logic.binary_search(products, st.session_state.edit_pid)    # edit_pid 0 hai toh None (naya product)
     name, tag, price, stock, about = "", "Tech", 999, 5, ""
     if old:
         name, tag, price, stock, about = old.name, old.tag, int(old.price), old.get_stock(), old.about
@@ -63,7 +64,7 @@ def product_form_page():
             if name.strip() == "":
                 st.error("Product name is required!")
             else:
-                if old is None:
+                if old is None:             # naya product: nayi id + list mein jodo
                     new_id = 101
                     if len(products) > 0: new_id = products[-1].pid + 1
                     old = logic.Product(new_id, name, tag, price, stock, about)
