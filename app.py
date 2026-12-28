@@ -126,7 +126,7 @@ elif page == "checkout":
                     st.error(message)
                 else:
                     try:
-                        st.session_state.last_order = logic.place_order(name.strip(), email.strip(), phone.strip(), cart, products, payment)
+                        st.session_state.last_order = logic.place_order(name.strip(), email.strip(), phone.strip(), payment, cart, products)
                         st.rerun()
                     except logic.OutOfStockError as e:
                         st.error(str(e))
