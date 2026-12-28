@@ -50,6 +50,7 @@ if page == "shop":
         logic.quick_sort(items, 0, len(items) - 1)
         if sort_by == "Price: High to Low": items = items[::-1]
     cards = items 
+    if st.session_state.is_admin: cards = items + ["ADD"]
     for i in range(len(cards)):
         if i % 4 == 0: row = st.columns(4)                         # har 4 card ke baad nayi row
         with row[i % 4]:
