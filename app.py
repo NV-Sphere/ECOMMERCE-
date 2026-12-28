@@ -103,7 +103,7 @@ elif page == "cart":
         if u3.button("Clear", use_container_width=True):
             cart.clear()
             st.rerun()
-        u4.markdown(f"### Total: ₹{int(cart.total_price):,}")
+        u4.markdown(f"### Total: ₹{int(cart.total_price()):,}")
         if u4.button("Proceed to Checkout →", type="primary", use_container_width=True): ui.go_to("checkout")
 
 # ---------- PAGE 6: CHECKOUT ----------
