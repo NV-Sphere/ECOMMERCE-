@@ -11,8 +11,8 @@ if "page" not in st.session_state:
     st.session_state.products = logic.load_products()
     st.session_state.cart = logic.Cart()
     st.session_state.last_order = None
-    st.session_state.is_admin = False      
-    st.session_state.edit_pid = 0          
+    st.session_state.is_admin = False
+    st.session_state.edit_pid = 0
 products = st.session_state.products
 cart = st.session_state.cart
 page = st.session_state.page
@@ -35,20 +35,19 @@ if page == "shop":
     search = c1.text_input("Search", placeholder="Search product name or tag...", label_visibility="collapsed")
     find_id = c2.text_input("Find ID", placeholder="Find by ID (e.g. 101)", label_visibility="collapsed")
     sort_by = c3.selectbox("Sort", ["Sort: Default (ID)", "Price: Low to High", "Price: High to Low"], label_visibility="collapsed")
-    items = list(products)
-    if find_id.strip().isdigit():                                 
+    items = products
+    if find_id.strip().isdigit():
         found = logic.binary_search(products, int(find_id))
         items = []
         if found: items.append(found)
-    elif search.strip() != "":                                    
+    elif search.strip() != "":
         items = logic.linear_search(products, search)
-    if sort_by != "Sort: Default (ID)" and len(items) > 1:         
+    if sort_by != "Sort: Default (ID)" and len(items) > 1:
         logic.quick_sort(items, 0, len(items) - 1)
-        if sort_by == "Price: High to Low": items = items[::-1]
-    cards = items
-    if st.session_state.is_admin: cards = items + ["ADD"]         
+        if sort_by == "Price: High to Low": pass
+    cards = items + ["ADD"]
     for i in range(len(cards)):
-        if i % 4 == 0: row = st.columns(4)                     
+        if i % 4 == 0: row = st.columns(4)
         with row[i % 4]:
             p = cards[i]
             if p == "ADD":
@@ -58,7 +57,7 @@ if page == "shop":
             if p.image != "": st.image(p.image)
             st.markdown(theme.product_card_html(p), unsafe_allow_html=True)
             if st.button("Add to Cart", key=f"add_{p.pid}", use_container_width=True, type="primary"): ui.add_to_cart(p)
-            if st.session_state.is_admin:                        
+            if st.session_state.is_admin:
                 b1, b2 = st.columns(2)
                 if b1.button("✏️ Edit", key=f"edit_{p.pid}", use_container_width=True): ui.go_to("product_form", p.pid)
                 if b2.button("🗑️ Del", key=f"del_{p.pid}", use_container_width=True):
@@ -66,10 +65,8 @@ if page == "shop":
                     cart.clear()
                     st.rerun()
 
-
 elif page == "admin": ui.login_page()
 elif page == "product_form" and st.session_state.is_admin: ui.product_form_page()
-
 
 elif page == "cart":
     st.subheader("Your Shopping Cart")
@@ -117,15 +114,11 @@ elif page == "checkout":
             phone = st.text_input("Phone Number (10 digits)", placeholder="9876543210")
             payment = st.radio("Payment Method", ["Cash on Delivery", "Card / UPI (Demo)"], horizontal=True)
             if st.button("Place Order", type="primary", use_container_width=True):
-                ok, message = logic.validate_customer(name, email, phone)
-                if not ok:
-                    st.error(message)
-                else:
-                    try:
-                        st.session_state.last_order = logic.place_order(name.strip(), email.strip(), phone.strip(), payment, cart, products)
-                        st.rerun()
-                    except logic.OutOfStockError as e:
-                        st.error(str(e))
+                try:
+                    st.session_state.last_order = logic.place_order(name.strip(), email.strip(), phone.strip(), payment, cart, products)
+                    st.rerun()
+                except logic.OutOfStockError as e:
+                    st.error(str(e))
 
 elif page == "orders":
     st.subheader("Order History")
@@ -133,4 +126,3 @@ elif page == "orders":
     if len(orders) == 0: st.info("No orders placed yet.")
     for o in orders:
         ui.show_order(o)
-
