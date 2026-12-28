@@ -10,7 +10,7 @@ st.markdown(theme.load_css(), unsafe_allow_html=True)
 # session_state = app ki memory (page refresh hone par bhi yaad rehta hai)
 if "page" not in st.session_state:
     st.session_state.page = "shop"
-    st.session_state.products = logic.load_product()
+    st.session_state.products = logic.load_products()
     st.session_state.cart = logic.Cart()
     st.session_state.last_order = None
     st.session_state.is_admin = False       # admin login hua ya nahi
