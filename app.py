@@ -41,7 +41,7 @@ if page == "shop":
     sort_by = c3.selectbox("Sort", ["Sort: Default (ID)", "Price: Low to High", "Price: High to Low"], label_visibility="collapsed")
     items = list(products)
     if find_id.strip().isdigit():                                  # Binary Search
-        found = logic.binary_search(products, find_id)
+        found = logic.binary_search(products, int(find_id))
         items = []
         if found: items.append(found)
     elif search.strip() != "":                                     # Linear Search
