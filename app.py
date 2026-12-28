@@ -49,7 +49,7 @@ if page == "shop":
     if sort_by != "Sort: Default (ID)" and len(items) > 1:         # Quick Sort
         logic.quick_sort(items, 0, len(items) - 1)
         if sort_by == "Price: High to Low": items = items[::-1]
-    cards = items + ["ADD"]
+    cards = items 
     for i in range(len(cards)):
         if i % 4 == 0: row = st.columns(4)                         # har 4 card ke baad nayi row
         with row[i % 4]:
@@ -71,7 +71,7 @@ if page == "shop":
 
 # ---------- ADMIN PAGES (ui.py mein hain) ----------
 elif page == "admin": ui.login_page()
-elif page == "product_form": ui.product_form_page()
+elif page == "product_form" and st.session_state.is_admin: ui.product_form_page()
 
 # ---------- PAGE 5: CART ----------
 elif page == "cart":
