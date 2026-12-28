@@ -1,190 +1,156 @@
+# store_logic.py = dukaan ka DIMAAG (sirf Python + DSA, koi UI nahi)
 import csv
-import os
-import store_logic as logic
+import random
+import re
+from datetime import datetime
 
-passed = 0
-total = 0
+ADMIN_PASSWORD = "nex123"                   # admin ka password (apna set karo)
 
-def run_test(name, fn):
-    global passed, total
-    total += 1
+class OutOfStockError(Exception): pass      # Day 30: apna error
+
+class Product:                              # Day 19-23: OOP
+    def __init__(self, pid, name, tag, price, stock, about, image=""):
+        self.pid = int(pid)
+        self.name = name
+        self.tag = tag
+        self.price = float(price)
+        self.__stock = int(stock)           # private: bahar se seedha change nahi hoga
+        self.about = about
+        self.image = image                  # photo ki file ka naam ("" = photo nahi)
+
+    def get_stock(self):
+        return self.__stock
+
+    def set_stock(self, qty):               # admin stock badal sake (private ko function se badlo)
+        self.__stock = int(qty)
+
+    def reduce_stock(self, qty):
+        if qty > self.__stock:
+            raise OutOfStockError(f"Only {self.__stock} left for {self.name}!")
+        self.__stock -= qty
+
+def save_products(products):                # Day 16-18: file handling
+    with open("products.csv", "w", newline="") as f:
+        for p in products:
+            csv.writer(f).writerow([p.pid, p.name, p.tag, p.price, p.get_stock(), p.about, p.image])
+
+def load_products():
+    products = []
     try:
-        fn()
-        passed += 1
-        print(f"PASS  | {name}")
-    except Exception as e:
-        print(f"FAIL  | {name}  -->  {e}")
+        with open("products.csv", "r") as f:
+            for r in csv.reader(f):
+                if len(r) == 6: r.append("")       # purani file mein photo ka column nahi tha
+                products.append(Product(r[0], r[1], r[2], r[3], r[4], r[5], r[6]))
+    except FileNotFoundError:
+        products.append(Product(101, "Studio Headphones", "Audio", 2499, 5, "Wireless noise-canceling headphones"))
+        products.append(Product(102, "Pulse Watch", "Wearable", 3999, 4, "AMOLED fitness tracking smartwatch"))
+        products.append(Product(103, "KeyPro 65", "Tech", 4500, 3, "Compact tactile mechanical keyboard"))
+        save_products(products)
+    return products
 
-def clean():
-    for f in ["products.csv", "orders.csv", "product_999.png"]:
-        if os.path.exists(f):
-            os.remove(f)
+def save_image(photo, pid):                 # photo ko file mein likho (wb = bytes likhna)
+    path = f"product_{pid}.png"
+    with open(path, "wb") as f:
+        f.write(photo.getbuffer())
+    return path
 
-clean()
+def delete_product(products, pid):          # product hatao + CSV update
+    products.remove(binary_search(products, pid))
+    save_products(products)
 
-# 1. ADMIN_PASSWORD
-def t_admin():
-    assert hasattr(logic, "ADMIN_PASSWORD") and isinstance(logic.ADMIN_PASSWORD, str) and logic.ADMIN_PASSWORD != ""
+def linear_search(products, word):          # Day 25: har product check karo
+    return [p for p in products if word.lower() in p.name.lower() or word.lower() in p.tag.lower()]   # Day 10: comprehension
 
-# 2. OutOfStockError
-def t_error():
-    assert issubclass(logic.OutOfStockError, Exception)
+def binary_search(products, target_id):     # list pid se sorted honi chahiye
+    low, high = 0, len(products) - 1
+    while low <= high:
+        mid = (low + high) // 2
+        if products[mid].pid == target_id:
+            return products[mid]
+        elif products[mid].pid < target_id:
+            low = mid + 1
+        else:
+            high = mid - 1
+    return None
 
-# 3. Product (init, get_stock, set_stock, reduce_stock)
-def t_product():
-    p = logic.Product("101", "Watch", "Wearable", "1000", "3", "Smartwatch")
-    assert p.pid == 101 and p.price == 1000.0 and p.get_stock() == 3 and p.image == ""
-    p.set_stock(5)
-    assert p.get_stock() == 5
-    p.reduce_stock(2)
-    assert p.get_stock() == 3
+def partition(arr, low, high):              # Day 31: quick sort (price ke hisaab se)
+    pivot = arr[high].price
+    i = low - 1
+    for j in range(low, high):
+        if arr[j].price <= pivot:
+            i += 1
+            arr[i], arr[j] = arr[j], arr[i]
+    arr[i + 1], arr[high] = arr[high], arr[i + 1]
+    return i + 1
+
+def quick_sort(arr, low, high):
+    if low < high:
+        p = partition(arr, low, high)
+        quick_sort(arr, low, p - 1)
+        quick_sort(arr, p + 1, high)
+
+class Cart:                                 # Day 17, 22: undo/redo = stack
+    def __init__(self):
+        self.items = []                     # har "Add" par product yahan judta hai
+        self.undone = []                    # undo kiye hue products (redo ke liye)
+
+    def qty(self, product):
+        return self.items.count(product)
+
+    def add(self, product):
+        if self.qty(product) + 1 > product.get_stock():
+            raise OutOfStockError(f"Stock limit reached! Only {product.get_stock()} available.")
+        self.items.append(product)
+        self.undone = []
+
+    def undo(self):
+        if self.items:
+            self.undone.append(self.items.pop())
+
+    def redo(self):
+        if self.undone:
+            self.items.append(self.undone.pop())
+
+    def total_price(self):
+        total = 0
+        for p in self.items:
+            total += p.price
+        return total
+
+    def clear(self):
+        self.items = []
+        self.undone = []
+
+def validate_customer(name, email, phone):  # Day 28: regex
+    if name.strip() == "": return False, "Please enter your name."
+    if not re.match(r"^[\w\.-]+@[\w\.-]+\.\w+$", email.strip()): return False, "Please enter a valid email address."
+    if not re.match(r"^[0-9]{10}$", phone.strip()): return False, "Phone number must be exactly 10 digits."
+    return True, "Valid"
+
+def place_order(name, email, phone, payment, cart, products):
+    names = []
+    for p in products:                      # jitna cart mein hai utna stock kam karo
+        if cart.qty(p) > 0:
+            p.reduce_stock(cart.qty(p))
+            names.append(f"{p.name} x{cart.qty(p)}")
+    order = {"order_id": "ORD-" + str(random.randint(1000, 9999)),     # Day 27: random
+             "date": datetime.now().strftime("%d-%b-%Y %I:%M %p"),     # Day 25: datetime
+             "name": name, "email": email, "phone": phone, "payment": payment,
+             "items": ", ".join(names), "total": cart.total_price()}
+    save_products(products)
+    with open("orders.csv", "a", newline="") as f:
+        csv.writer(f).writerow(list(order.values()))
+    cart.clear()
+    return order
+
+def load_orders():
+    orders = []
     try:
-        p.reduce_stock(10)
-        raise AssertionError("reduce_stock ne OutOfStockError raise nahi kiya")
-    except logic.OutOfStockError:
+        with open("orders.csv", "r") as f:
+            for r in csv.reader(f):
+                if len(r) == 7: r.insert(5, "Cash on Delivery")   # purani file mein payment ka column nahi tha
+                orders.append({"order_id": r[0], "date": r[1], "name": r[2], "email": r[3],
+                               "phone": r[4], "payment": r[5], "items": r[6], "total": r[7]})
+    except FileNotFoundError:
         pass
-
-# 4. save_products()
-def t_save_products():
-    items = [logic.Product(101, "Test Item", "Tech", 999, 4, "Demo", "")]
-    logic.save_products(items)
-    assert os.path.exists("products.csv"), "products.csv file nahi bani"
-    with open("products.csv", "r") as f:
-        rows = list(csv.reader(f))
-    assert len(rows) == 1 and len(rows[0]) == 7
-
-# 5. load_products() (dono cases: bina file ke default + CSV se read)
-def t_load_products():
-    if os.path.exists("products.csv"): os.remove("products.csv")
-    items = logic.load_products()
-    assert len(items) == 3 and [p.pid for p in items] == [101, 102, 103]
-    again = logic.load_products()
-    assert len(again) == 3 and again[0].name == items[0].name
-
-# 6. save_image()
-def t_save_image():
-    class FakePhoto:
-        def getbuffer(self): return b"fake_image_bytes"
-    path = logic.save_image(FakePhoto(), 999)
-    assert path == "product_999.png" and os.path.exists(path)
-
-# 7. linear_search()
-def t_linear_search():
-    items = [
-        logic.Product(101, "Studio Headphones", "Audio", 2499, 5, "A"),
-        logic.Product(102, "Pulse Watch", "Wearable", 3999, 4, "B"),
-        logic.Product(103, "KeyPro 65", "Tech", 4500, 3, "C"),
-    ]
-    assert len(logic.linear_search(items, "watch")) == 1
-    assert len(logic.linear_search(items, "AUDIO")) == 1
-    assert len(logic.linear_search(items, "notfound")) == 0
-
-# 8. binary_search()
-def t_binary_search():
-    items = [
-        logic.Product(101, "A", "Audio", 1000, 5, ""),
-        logic.Product(102, "B", "Tech", 2000, 4, ""),
-        logic.Product(103, "C", "Tech", 3000, 3, ""),
-    ]
-    assert logic.binary_search(items, 101).pid == 101
-    assert logic.binary_search(items, 103).pid == 103
-    assert logic.binary_search(items, 999) is None
-
-# 9. delete_product()
-def t_delete_product():
-    items = [
-        logic.Product(101, "A", "Audio", 1000, 5, ""),
-        logic.Product(102, "B", "Tech", 2000, 4, ""),
-        logic.Product(103, "C", "Tech", 3000, 3, ""),
-    ]
-    logic.delete_product(items, 102)
-    assert len(items) == 2 and logic.binary_search(items, 102) is None
-
-# 10. partition()
-def t_partition():
-    arr = [
-        logic.Product(1, "A", "T", 3000, 1, ""),
-        logic.Product(2, "B", "T", 500, 1, ""),
-        logic.Product(3, "C", "T", 1500, 1, ""),
-    ]
-    idx = logic.partition(arr, 0, 2)
-    assert idx == 1 and arr[idx].price == 1500.0 and arr[0].price == 500.0 and arr[2].price == 3000.0
-
-# 11. quick_sort()
-def t_quick_sort():
-    arr = [
-        logic.Product(1, "A", "T", 4500, 1, ""),
-        logic.Product(2, "B", "T", 999, 1, ""),
-        logic.Product(3, "C", "T", 3999, 1, ""),
-        logic.Product(4, "D", "T", 2499, 1, ""),
-    ]
-    logic.quick_sort(arr, 0, len(arr) - 1)
-    assert [p.price for p in arr] == [999.0, 2499.0, 3999.0, 4500.0]
-
-# 12. Cart (qty, add, stock limit, undo, redo, total_price, clear)
-def t_cart():
-    p = logic.Product(101, "Watch", "Wearable", 1000, 2, "")
-    c = logic.Cart()
-    c.add(p)
-    c.add(p)
-    assert c.qty(p) == 2 and c.total_price() == 2000.0
-    try:
-        c.add(p)
-        raise AssertionError("Stock limit par Cart.add ne OutOfStockError raise nahi kiya")
-    except logic.OutOfStockError:
-        pass
-    c.undo()
-    assert c.qty(p) == 1
-    c.redo()
-    assert c.qty(p) == 2
-    c.clear()
-    assert len(c.items) == 0 and len(c.undone) == 0
-
-# 13. validate_customer()
-def t_validate():
-    assert logic.validate_customer("", "a@b.com", "9876543210")[0] is False
-    assert logic.validate_customer("Ananya", "wrong_email", "9876543210")[0] is False
-    assert logic.validate_customer("Ananya", "a@b.com", "12345")[0] is False
-    assert logic.validate_customer("Ananya", "a@b.com", "9876543210")[0] is True
-
-# 14. place_order() & load_orders()
-def t_place_order():
-    if os.path.exists("orders.csv"): os.remove("orders.csv")
-    items = [logic.Product(101, "Watch", "Wearable", 1000, 3, "Nice")]
-    c = logic.Cart()
-    c.add(items[0])
-    c.add(items[0])
-    o = logic.place_order("Ananya", "a@b.com", "9876543210", "Cash on Delivery", c, items)
-    assert o["order_id"].startswith("ORD-")
-    assert o["total"] == 2000.0 and o["items"] == "Watch x2" and o["payment"] == "Cash on Delivery"
-    assert items[0].get_stock() == 1 and len(c.items) == 0 and os.path.exists("orders.csv")
-
-def t_load_orders():
-    with open("orders.csv", "w", newline="") as f:
-        w = csv.writer(f)
-        w.writerow(["ORD-1111", "01-Jan-2026 10:00 AM", "Old", "o@b.com", "9876543210", "Watch x1", "1000"])
-        w.writerow(["ORD-2222", "02-Jan-2026 11:00 AM", "New", "n@b.com", "9876543210", "Card / UPI (Demo)", "Watch x2", "2000"])
-    orders = logic.load_orders()
-    assert len(orders) == 2
-    assert orders[0]["order_id"] == "ORD-2222"          # newest upar
-    assert orders[1]["payment"] == "Cash on Delivery"   # purani 7-col CSV safe
-
-# print("\n====== NEXNOVA STORE_LOGIC CHECKER ======")
-# run_test("1.  ADMIN_PASSWORD", t_admin)
-# run_test("2.  OutOfStockError", t_error)
-# run_test("3.  Product class", t_product)
-# run_test("4.  save_products()", t_save_products)
-# run_test("5.  load_products()", t_load_products)
-# run_test("6.  save_image()", t_save_image)
-# run_test("7.  linear_search()", t_linear_search)
-# run_test("8.  binary_search()", t_binary_search)
-# run_test("9.  delete_product()", t_delete_product)
-# run_test("10. partition()", t_partition)
-# run_test("11. quick_sort()", t_quick_sort)
-# run_test("12. Cart class (Undo/Redo)", t_cart)
-# run_test("13. validate_customer()", t_validate)
-# run_test("14. place_order()", t_place_order)
-# run_test("15. load_orders()", t_load_orders)
-# print(f"=========================================\nSCORE: {passed} / {total} PASSED\n")
-
-clean()
+    return orders[::-1]                     # naya order sabse upar
