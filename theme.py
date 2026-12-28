@@ -28,7 +28,7 @@ def product_card_html(p):
         top = ""
         style = "card flat"
     return f"""
-    <div class="{style}">{top}<div class="body"><span class="pill">{p.tag} • 
+    <div class="{style}">{top}<div class="body"><span class="pill">{p.tag} • #{p.pid}</span>
         <div class="title">{p.name}</div><div class="about">{p.about}</div>
         <div class="row"><span class="price">₹{int(p.price):,}</span><span class="muted">Stock: {p.get_stock()}</span></div>
     </div></div>"""
