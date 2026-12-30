@@ -20,12 +20,15 @@ def load_css():
     div.stButton > button:hover { background: #FFFFFF; color: #0D0E12; }
     div.stButton > button[kind="primary"] { background: #FFFFFF; color: #0D0E12; border: none; }
     @media (max-width: 640px) {
-        [data-testid="stHorizontalBlock"] { flex-wrap: wrap !important; gap: 6px !important; }
+        [data-testid="stHorizontalBlock"] { flex-wrap: wrap !important; gap: 12px 5px !important; }
         [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] { min-width: 0 !important; width: auto !important; flex: 1 1 0 !important; }
         [data-testid="stColumn"]:has([data-testid="stVerticalBlock"]:empty) { display: none !important; }
-        [data-testid="stHorizontalBlock"]:has(.brand-logo) > [data-testid="stColumn"]:first-child { flex: 1 1 100% !important; text-align: center; }
+        [data-testid="stHorizontalBlock"]:has(.brand-logo) > [data-testid="stColumn"] { flex: 1 1 auto !important; }
+        [data-testid="stHorizontalBlock"]:has(.brand-logo) > [data-testid="stColumn"]:first-child { flex: 1 1 100% !important; }
+        [data-testid="stMarkdown"]:has(.brand-logo) div { width: 100%; text-align: center; }
         [data-testid="stHorizontalBlock"]:has(.card, .add-card) > [data-testid="stColumn"] { flex: 0 0 calc(50% - 4px) !important; max-width: calc(50% - 4px) !important; }
-        div.stButton > button { font-size: 0.72rem !important; padding: 4px 2px !important; }
+        div.stButton > button { font-size: 0.68rem !important; padding: 3px 6px !important; min-height: 32px !important; white-space: nowrap !important; }
+        hr { margin: 10px 0 !important; }
     }
 
     </style>"""
