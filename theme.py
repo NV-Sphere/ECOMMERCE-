@@ -19,6 +19,15 @@ def load_css():
     div.stButton > button { border-radius: 10px; font-weight: 600; border: 1px solid #2E3240; background: #1B1E28; color: #F9FAFB; }
     div.stButton > button:hover { background: #FFFFFF; color: #0D0E12; }
     div.stButton > button[kind="primary"] { background: #FFFFFF; color: #0D0E12; border: none; }
+    @media (max-width: 640px) {
+        [data-testid="stHorizontalBlock"] { flex-wrap: wrap !important; gap: 6px !important; }
+        [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] { min-width: 0 !important; width: auto !important; flex: 1 1 0 !important; }
+        [data-testid="stColumn"]:has([data-testid="stVerticalBlock"]:empty) { display: none !important; }
+        [data-testid="stHorizontalBlock"]:has(.brand-logo) > [data-testid="stColumn"]:first-child { flex: 1 1 100% !important; text-align: center; }
+        [data-testid="stHorizontalBlock"]:has(.card, .add-card) > [data-testid="stColumn"] { flex: 0 0 calc(50% - 4px) !important; max-width: calc(50% - 4px) !important; }
+        div.stButton > button { font-size: 0.72rem !important; padding: 4px 2px !important; }
+    }
+
     </style>"""
 
 def product_card_html(p):            
@@ -35,12 +44,3 @@ def product_card_html(p):
 
 def add_card_html():
     return '<div class="add-card"><h1 class="muted">+</h1><b>Add New Product</b><span class="muted">List a new item in your store</span></div>'
-
-@media (max-width: 640px) {
-        [data-testid="stHorizontalBlock"] { flex-wrap: wrap !important; gap: 6px !important; }
-        [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] { min-width: 0 !important; width: auto !important; flex: 1 1 0 !important; }
-        [data-testid="stColumn"]:has([data-testid="stVerticalBlock"]:empty) { display: none !important; }
-        [data-testid="stHorizontalBlock"]:has(.brand-logo) > [data-testid="stColumn"]:first-child { flex: 1 1 100% !important; text-align: center; }
-        [data-testid="stHorizontalBlock"]:has(.card, .add-card) > [data-testid="stColumn"] { flex: 0 0 calc(50% - 4px) !important; max-width: calc(50% - 4px) !important; }
-        div.stButton > button { font-size: 0.72rem !important; padding: 4px 2px !important; }
-    }
